@@ -1,4 +1,4 @@
-"""One paired 12-epoch RA-FDT run. Invoke from the paper2_ours_code root."""
+"""One paired 12-epoch RA-FDT run. Invoke from the repository root."""
 import argparse
 import os
 from pathlib import Path
