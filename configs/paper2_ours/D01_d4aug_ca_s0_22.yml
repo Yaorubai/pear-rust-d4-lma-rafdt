@@ -1,0 +1,80 @@
+scaler:
+  type: GradScaler
+  enabled: true
+  init_scale: 128
+__include__:
+- ../deim_dfine/deim_hgnetv2_s_gymnsa_grouped_v3_halv.yml
+output_dir: ./runs/D01_d4aug_ca_s0
+checkpoint_freq: 999
+seed: 0
+epoches: 90
+flat_epoch: 40
+no_aug_epoch: 12
+warmup_iter: 200
+HybridEncoder:
+  use_p2_sem: true
+  p2_sem_dim: 48
+  use_p2_fpn_gate: false
+DFINETransformer:
+  orchard_flags: R
+  use_halv: true
+train_dataloader:
+  num_workers: 8
+  persistent_workers: true
+  total_batch_size: 8
+  dataset:
+    img_folder: /home/king/gtw/gymnsa_antigravity/data/GYMNSA
+    ann_file: /home/king/gtw/gymnsa_antigravity/data/GYMNSA/coco/cross_altitude/train.json
+    transforms:
+      ops:
+      - type: Mosaic
+        output_size: 384
+        rotation_range: 10
+        translation_range:
+        - 0.1
+        - 0.1
+        scaling_range:
+        - 0.75
+        - 1.25
+        probability: 1.0
+        fill_value: 0
+        use_cache: false
+        max_cached_images: 50
+        random_pop: true
+      - type: RandomIoUCrop
+        p: 0.5
+      - type: SanitizeBoundingBoxes
+        min_size: 1
+      - type: Resize
+        size:
+        - 768
+        - 768
+      - type: RandomD4
+        p: 1.0
+        allow_rot90: true
+      - type: SanitizeBoundingBoxes
+        min_size: 1
+      - type: ConvertPILImage
+        dtype: float32
+        scale: true
+      - type: ConvertBoxes
+        fmt: cxcywh
+        normalize: true
+      policy:
+        epoch:
+        - 4
+        - 40
+        - 78
+        ops:
+        - Mosaic
+        - RandomIoUCrop
+      mosaic_prob: 0.2
+  collate_fn:
+    stop_epoch: 78
+val_dataloader:
+  num_workers: 4
+  persistent_workers: true
+  total_batch_size: 8
+  dataset:
+    img_folder: /home/king/gtw/gymnsa_antigravity/data/GYMNSA
+    ann_file: /home/king/gtw/gymnsa_antigravity/data/GYMNSA/coco/cross_altitude/val.json

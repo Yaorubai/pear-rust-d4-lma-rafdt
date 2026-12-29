@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# Training outputs & checkpoints
+/runs/
+/outputs/
+/summary/
+/logs/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.engine
+NaN.pth
+
+# Data
+/data/
+/datasets/
+*.zip
+*.tar.gz
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

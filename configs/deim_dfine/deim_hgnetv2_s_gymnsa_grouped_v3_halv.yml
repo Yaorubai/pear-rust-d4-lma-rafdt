@@ -1,0 +1,91 @@
+__include__: [
+  './deim_hgnetv2_s_coco.yml'
+]
+
+# V3 Final Architecture: Agriculture-Adapted Strong Baseline + P2_sem + HALV
+# Identical to strong_base except return_idx: [0, 1, 2, 3], use_p2_sem: True, use_halv: True
+output_dir: ../runs/gymnsa_grouped_v3_halv
+
+num_classes: 1
+remap_mscoco_category: False
+eval_spatial_size: [768, 768]
+
+HGNetv2:
+  pretrained: False  # Full COCO checkpoint loaded via -t ../weights/deim_dfine_hgnetv2_s_coco.pth
+  return_idx: [0, 1, 2, 3]
+
+HybridEncoder:
+  use_p2_sem: True
+  p2_in_channels: 64
+  p2_sem_dim: 48
+
+DFINETransformer:
+  use_halv: True
+  p2_sem_dim: 48
+  halv_min_span_px: 4.0
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^(?=.*backbone)(?!.*bn).*$'
+      lr: 0.00005
+    -
+      params: '^(?=.*(?:norm|bn)).*$'
+      weight_decay: 0.
+  lr: 0.0002
+  betas: [0.9, 0.999]
+  weight_decay: 0.0001
+
+ema:
+  type: ModelEMA
+  decay: 0.996
+  warmups: 200
+  start: 0
+
+epoches: 90
+flat_epoch: 40
+no_aug_epoch: 12
+warmup_iter: 200
+checkpoint_freq: 15
+
+train_dataloader:
+  dataset:
+    img_folder: ../data/GYMNSA
+    ann_file: ../data/GYMNSA/coco/grouped_std/train.json
+    transforms:
+      ops:
+        - {type: Mosaic, output_size: 384, rotation_range: 10, translation_range: [0.1, 0.1], scaling_range: [0.75, 1.25],
+           probability: 1.0, fill_value: 0, use_cache: False, max_cached_images: 50, random_pop: True}
+        - {type: RandomPhotometricDistort, brightness: [0.85, 1.15], contrast: [0.85, 1.15], saturation: [0.85, 1.15], hue: [0.0, 0.0], p: 0.5}
+        - {type: RandomIoUCrop, p: 0.5}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [768, 768]}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      policy:
+        epoch: [4, 40, 78]
+        ops: ['Mosaic', 'RandomPhotometricDistort', 'RandomIoUCrop']
+      mosaic_prob: 0.2
+  total_batch_size: 8
+  num_workers: 2
+  collate_fn:
+    base_size: 768
+    base_size_repeat: ~  # Fix 768x768 to prevent 960x960 OOM on 8GB RTX 4060 (inherited default was 20)
+    ema_restart_decay: 0.996  # Match ema.decay so epoch 78 does not reset EMA to 0.9999
+    mixup_prob: 0.0
+    mixup_epochs: [4, 40]
+    stop_epoch: 78
+
+val_dataloader:
+  dataset:
+    img_folder: ../data/GYMNSA
+    ann_file: ../data/GYMNSA/coco/grouped_std/val.json
+    transforms:
+      ops:
+        - {type: Resize, size: [768, 768]}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+  total_batch_size: 8
+  num_workers: 2
